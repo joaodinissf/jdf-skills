@@ -61,8 +61,8 @@ Rules that every mode follows:
    closes removes it at once; the orchestrator sweeps for leftovers.
 4. **Labels are for agents. GitHub's ready state is for humans.** Only the
    human moves a draft to ready. Never undo the human's change.
-5. **The reviewer is never the implementer's model.** Check commit trailers
-   and `Assisted by` lines before reviewing; see [review](#review).
+5. **The reviewer is never the implementer's model.** Check `Assisted-by:` lines
+   in commits and on GitHub before reviewing; see [review](#review).
 6. **Nothing merges without a clean approval at the current head and the
    human's explicit OK** for that pull request, given at that moment.
 7. **Only the user's own pull requests, unless told otherwise.** The reviewer
@@ -77,15 +77,25 @@ Run it with no arguments for usage.
 
 ## Attribution
 
-Everything an agent writes on GitHub ends with one line naming its model, on
-its own line after a blank line:
+Agents disclose their work with the `Assisted-by:` trailer, the convention of
+the Linux kernel and Fedora. It names the tool and keeps the human as the
+author:
 
 ```text
-<sub>Assisted by <model></sub>
+Assisted-by: <agent>:<model>
 ```
 
-For example `<sub>Assisted by Claude</sub>` or `<sub>Assisted by Codex</sub>`.
-Commits end with the `Co-Authored-By:` trailer the agent's host prescribes.
+For example `Assisted-by: Claude:claude-fable-5-2` or
+`Assisted-by: Codex:gpt-5.4`. Use the exact model identifier when you know
+it, otherwise the agent name alone.
+
+- **Commits** end with the trailer, in the trailer block with any
+  `Signed-off-by:` line. An agent never adds `Signed-off-by:` itself. Do not
+  add `Co-Authored-By:` for the agent, unless the repository's own
+  instructions require it.
+- **Everything else an agent writes on GitHub** (descriptions, comments,
+  reviews) ends with the same line, on its own line after a blank line.
+
 Text on GitHub must stand on its own: no references to chat, sessions, local
 files or other agents' private notes.
 
@@ -199,8 +209,10 @@ For each one:
 1. **Skip unchanged work.** Find your own latest review on it. If its body
    carries `<!-- review-flow head=<sha> -->` with the current head, skip the
    pull request: the label is stale, so set the verdict label you gave then.
-2. **Check independence.** Read the commits' `Co-Authored-By:` trailers and
-   the `Assisted by` lines. If your model wrote any of it, do not review it.
+2. **Check independence.** Read the `Assisted-by:` lines of the commits,
+   the description and the comments; older work may carry `Co-Authored-By:`
+   or `Assisted by` lines instead. If your model wrote any of it, do not
+   review it.
    Leave the label and tell the human once. If no line names a model, review
    it.
 3. **Review at the head.** Fetch `pull/<n>/head` and read the diff against its
@@ -222,7 +234,7 @@ For each one:
    - Put line-specific findings inline when the host allows it.
    - Keep it short. Report only what you checked; mark a doubt as a doubt.
    - End with the hidden marker `<!-- review-flow head=<full sha> -->` and
-     the attribution line.
+     the `Assisted-by:` line.
 5. **Publish (or draft if asked).**
    - In `post` mode (the default for your own pull requests), **publish on
      GitHub in the same turn you finish the review.** Do not print the review
