@@ -50,8 +50,8 @@ the spec's own strength; "hardening" marks advice that goes beyond the specs.
   `resource` on the authorization and token requests: an absolute URI without a
   fragment (MUST), the base URI of the API. The same value is used for the
   protected resource metadata check (section 3), and `invalid_target` is
-  handled. RFC 8707 §2; RFC 9728 §7.4. (MCP clients: check the MCP
-  authorization spec, which may require `resource` unconditionally.)
+  handled. RFC 8707 §2; RFC 9728 §7.4. **MCP clients always send it**, with
+  no condition: see section 11.
 - [ ] The authorization endpoint URL comes from validated configuration or
   discovery (section 3), never from user-editable input without validation.
 
@@ -266,6 +266,47 @@ Nimbus OAuth 2.0 SDK with OpenID Connect extensions) and keeping only the
 application glue (receiver, storage, UI, lifecycle). Library or not, sections
 2, 6, 7, 8 and 9 stay the application's responsibility.
 
+## 11. MCP clients
+
+Only for clients of Model Context Protocol servers. Checked against MCP
+authorization spec 2026-07-28; the `resource` rule is unchanged from
+2025-11-25. Where an item here is stricter than an item above, this one wins.
+
+- [ ] `resource` is sent on **every** authorization and token request, whether
+  or not the authorization server advertises support (MUST). Its value is the
+  MCP server's canonical URI (RFC 8707 §2): scheme and host in lowercase, no
+  fragment, no trailing `/` unless it matters, as specific as the client can
+  make it. MCP Authorization, "Resource Parameter Implementation" and
+  "Canonical Server URI".
+- [ ] The `issuer` from the selected authorization server's validated metadata
+  is recorded **before** redirecting (MUST). MCP Authorization, "Authorization
+  Response Validation".
+- [ ] RFC 9207 §2.4 validation runs on every callback **before** the code is
+  sent to any token endpoint, even with a single authorization server (MUST):
+  a present `iss` is compared with the recorded issuer by simple string
+  comparison, with no case folding, default-port, trailing-slash or
+  percent-encoding normalization; a missing `iss` is rejected when the server
+  advertises `authorization_response_iss_parameter_supported: true`. This
+  replaces the single-AS exemption in section 2. MCP Authorization,
+  "Authorization Response Validation".
+- [ ] On an `iss` mismatch in an error callback, `error`, `error_description`
+  and `error_uri` are neither acted on nor shown (MUST NOT). Same section.
+- [ ] Client credentials (pre-registered or from Dynamic Client Registration)
+  are stored keyed by the authorization server's `issuer`, never reused with a
+  different authorization server, and the client registers again when the
+  server changes (MUST). A mismatch shows an error instead of silently trying
+  the wrong credentials (SHOULD). MCP Client Registration, "Authorization
+  Server Binding".
+- [ ] Registration follows the priority order (SHOULD): pre-registered client
+  information, then Client ID Metadata Documents if the server advertises
+  `client_id_metadata_document_supported`, then Dynamic Client Registration if
+  it has a `registration_endpoint`, then asking the user. Dynamic Client
+  Registration is deprecated as of 2026-07-28. MCP Client Registration.
+- [ ] If Dynamic Client Registration is used, it sends an `application_type`
+  (MUST; `native` for a desktop client, SHOULD) and handles a registration
+  refused because of redirect URI constraints (MUST). MCP Client Registration,
+  "Application Type and Redirect URI Constraints".
+
 ## References
 
 - [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700): OAuth 2.0 Security Best Current Practice
@@ -281,3 +322,5 @@ application glue (receiver, storage, UI, lifecycle). Library or not, sections
 - [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725): JWT Best Current Practices
 - [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0.html), §3.1.3.7 ID Token Validation
 - [OpenID Connect Discovery 1.0](https://openid.net/specs/openid-connect-discovery-1_0.html)
+- [MCP Authorization, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+  and its [Client Registration](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration) page
