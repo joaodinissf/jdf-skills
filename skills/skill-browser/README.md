@@ -13,6 +13,11 @@ The library is `library/` next to this skill. Each skill there has its
 however deep it searches. A sync tool fills the library from git repositories
 and records the sources in `manifest.txt`.
 
+Before it lists or loads anything, the agent runs the check command that the
+sync tool wrote into `library.lock`. If the library is behind its sources, it
+tells you and offers to sync; it never syncs without your yes. Without a lock,
+it says tracking is not set up and carries on.
+
 ## Install
 
 Link this folder into each agent's skills folder. Link nothing else.
