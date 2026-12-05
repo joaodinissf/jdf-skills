@@ -20,6 +20,25 @@ discovers it. `manifest.txt` next to this file says where each skill came from.
 Resolve the real path of this file first (it is usually reached through a
 link), for example with `realpath`, and work from there.
 
+## Check freshness first
+
+Before you list, search or load, check once per session whether the library
+matches its sources:
+
+1. If there is no `library.lock` next to this file, say in one line that
+   tracking is not set up (the sync tool writes the lock), then go on.
+2. Otherwise run the command on its `# check with:` line. It reads only; it
+   asks each source for its current commit.
+   - **Exit 0:** up to date. Say nothing about it.
+   - **Exit 1:** show the `stale:` and `not synced:` lines, say the library is
+     behind its sources, and offer to run the `run:` command it printed. Run
+     it only if the user says yes, then go on with what they asked.
+   - **Exit 2, or the command is missing or fails to start:** say in one line
+     that freshness could not be checked, and why, then go on.
+
+Never sync without the user's yes, and never let the check stop the user from
+using the library as it is.
+
 ## List or search
 
 When the user asks what is available, or for a skill that does X:
@@ -54,4 +73,6 @@ the user did not choose, and never load more than one without asking.
 - **On request only.** Do not mention, suggest or load library skills unless
   the user asks.
 - **Read-only.** Do not edit, add or remove anything in the library. It is
-  filled by a sync tool; changes there are overwritten.
+  filled by a sync tool; changes there are overwritten. Running that sync tool
+  with the user's yes (see [Check freshness first](#check-freshness-first)) is
+  the only exception.
