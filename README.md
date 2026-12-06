@@ -38,6 +38,7 @@ npx skills add joaodinissf/jdf-skills -s <name>  # just one
 | [`gh-sitrep`](skills/gh-sitrep) | Counts what waits on you on GitHub (pull requests, issues, security alerts and red CI), and lists the items that need a decision. |
 | [`security-checklists`](skills/security-checklists) | Reviews OAuth clients and servers item by item against checklists whose citations were checked against the RFCs. |
 | [`backlog-smasher`](skills/backlog-smasher) | Sorts a backlog into issues an agent can finish alone and issues that need a person, then carries out the ones you pick as draft pull requests. |
+| [`test-pruner`](skills/test-pruner) | Cuts the tests that give no unique signal toward a target you set, each cut checked by a skeptic, as draft pull requests. |
 
 ## Favourite skills
 
