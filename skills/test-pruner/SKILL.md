@@ -173,7 +173,8 @@ orchestration. Otherwise run subagents in batches. Wait for the go.
   assertions, implicit checks included. Name that test.
 - *Tests dead code.* The code under test has no production caller.
 - *Slow or timer-based with no unique signal.* Real sleeps, wall-clock waits
-  or polling, where a faster test already catches the same defects.
+  or polling, where a faster test already catches the same defects. A time
+  limit that guards a complexity property is not timer noise: see keep.
 - *Pins an implementation detail.* It fails on a refactor that keeps the
   behaviour, and on no real defect: call order of internals, private state, a
   snapshot of output that nobody reads.
@@ -203,6 +204,8 @@ tests, or a name that does not match what it checks.
 - the only test that reaches a code path;
 - tests of security, authorisation, data loss, money or migrations;
 - tests of a public contract or an API other code depends on;
+- a performance or complexity guard: a bound on time or size for hostile or
+  large input, which catches a regression to a slower algorithm;
 - tests the repository's instructions mark as required.
 
 ## Step 3: audit, one agent per slice (read-only)
@@ -263,6 +266,14 @@ task: for each cut, name a realistic defect that this test catches and that
 the remaining suite would miss. For a matrix, it judges what the reduced matrix
 still covers, not each cell alone.
 
+Put this in every skeptic prompt:
+
+```
+A test is redundant only if some remaining test fails on every realistic
+change this test fails on. Do not trust the auditor's claims. Read the
+test, every test named in covered_by, and the production code line by line.
+```
+
 Evidence, strongest first:
 
 1. **Mutation**, if the user opted into runs and the repository has mutation
@@ -281,7 +292,9 @@ commit nothing.
 
 The skeptic returns, per test: `upheld`, `downgraded` (to a milder verdict:
 prune to merge or restrict, merge to keep) or `refuted`, with the defect it
-found, the evidence type and a risk (low, medium, high).
+found, the evidence type, a risk (low, medium, high) and any `conditions` the
+cut needs to stay safe. A merge is often safe only if a case stays as a row of
+the merged table: "keep the h3 row" is a condition, not a refutation.
 
 ### 4b: check the set
 
@@ -300,6 +313,8 @@ can:
    it, with the restriction, to one more skeptic, or rate it medium risk.
 4. **Coherent matrices.** The kept cells and configurations of each matrix
    still cover every axis the recon marked as real signal.
+5. **Conditions.** Each condition stays with its cut, through the report and
+   into the apply step.
 
 Only cuts that survive 4b go forward.
 
@@ -315,7 +330,8 @@ Present, without changing anything:
    set-level check changed.
 2. **The shortlist.** One row per group, ranked by risk level, then by run
    time saved: verdict, category, area, tests, case-runs, run time saved, flaky
-   failures removed, evidence type and risk.
+   failures removed, evidence type and risk. List the conditions under each
+   group.
 3. **Fixes,** in their own list. They keep the test and change it, so they do
    not count toward the target.
 4. **Refuted cuts.** Each with the defect the skeptic named. These are the
@@ -350,8 +366,9 @@ up-to-date default branch. Its agent:
    time and coverage.
 3. Makes the change. It deletes the pruned tests, restricts the restricted
    ones, writes the merged or moved tests and fixes the flaky or slow ones. It
-   also removes the helpers, fixtures, snapshot files and CI references that
-   the change leaves unused.
+   meets every condition the skeptic set, and stops and reports one it cannot
+   meet. It also removes the helpers, fixtures, snapshot files and CI
+   references that the change leaves unused.
 4. Runs the suite after the change. Every test that passed before and still
    exists must pass. Compares coverage: any line no longer covered must match
    a reason the skeptic accepted, or the agent stops and reports it.
