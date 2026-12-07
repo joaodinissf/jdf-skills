@@ -432,6 +432,14 @@ review if the implementation draws the line elsewhere.
 
 - [ ] AS metadata is served at the well-known URL derived from the issuer,
   including the path-insertion rule for issuers with a path. RFC 8414 §3, §3.1.
+- [ ] An OpenID provider also serves its configuration at the issuer with
+  `/.well-known/openid-configuration` **appended** (a terminating `/` removed
+  first when the issuer has a path), not inserted. The two locations differ
+  only for issuers with a path. OIDC Discovery §4, §4.1; RFC 8414 §5.
+- [ ] A successful metadata response is 200 OK with `application/json`, and
+  claims with zero elements are omitted, not sent as empty arrays (MUST).
+  RFC 8414 §3.2. The same holds for protected resource metadata ("parameters
+  with zero values", RFC 9728 §3.2).
 - [ ] `issuer` in the document equals the issuer identifier exactly, and equals
   `iss` in tokens and authorization responses. RFC 8414 §3.3; RFC 9207 §2.3;
   OIDC Discovery §3, §4.3; RFC 9068 §4.
@@ -444,8 +452,20 @@ review if the implementation draws the line elsewhere.
   `token_endpoint_auth_methods_supported`, `registration_endpoint` if dynamic
   registration exists, `revocation_endpoint`, `introspection_endpoint`,
   `jwks_uri`. Nothing advertised that is not implemented. RFC 8414 §2.
+- [ ] The REQUIRED fields are present. RFC 8414 §2: `issuer`,
+  `response_types_supported`, `authorization_endpoint` (unless no supported
+  grant uses it) and `token_endpoint` (unless only implicit is supported). An
+  OpenID provider adds, per OIDC Discovery §3: `authorization_endpoint`
+  (unconditional there), `jwks_uri`, `subject_types_supported` and
+  `id_token_signing_alg_values_supported`.
+- [ ] If `private_key_jwt` or `client_secret_jwt` is listed in
+  `token_endpoint_auth_methods_supported`, then
+  `token_endpoint_auth_signing_alg_values_supported` is present (MUST), and
+  `none` is never in it (MUST NOT). The same rule holds for the revocation and
+  introspection `*_auth_methods_supported` / `*_auth_signing_alg_values_supported`
+  pairs. No default algorithms are implied. RFC 8414 §2.
 - [ ] Protected resource metadata is served at the RS well-known URL. Its
-  `resource` equals the resource identifier the client used, and
+  `resource` (the one REQUIRED parameter, RFC 9728 §2) equals the resource identifier the client used, and
   `authorization_servers` lists only the AS(s) that actually issue tokens for it.
   RFC 9728 §3, §3.3.
 - [ ] Both documents are HTTPS only and safe to cache.
