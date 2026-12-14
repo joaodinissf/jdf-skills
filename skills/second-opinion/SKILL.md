@@ -1,0 +1,147 @@
+---
+name: second-opinion
+description: Ask another coding agent (Codex, Claude, Grok, Antigravity, or any agent with a command-line tool) for an independent review, critique, diagnosis or piece of work, by calling its own CLI with the model, the reasoning effort and the access written out in the command. Covers writing a brief that does not hand over your own conclusion, holding the other agent to read-only and proving it, and treating the answer as evidence to check. Use when asked to "ask Codex", "get a second opinion", "have Grok review this", "ask Claude", "run this past another model", "call agy", or to compare your own conclusion with an independent one.
+---
+
+# Second opinion
+
+*Another model, told nothing of your reasoning, with the settings in plain sight.*
+
+A second model finds what the first one cannot see: its own assumptions. That
+only works under three conditions. You must know which model answered and how
+hard it thought. It must not be able to change the work it is judging. And it
+must reach its own conclusion, not confirm yours.
+
+A wrapper or a plugin hides the first of these: it picks a model and an effort
+from a config file, and the record does not say which. So call the vendor's own
+command-line tool, and put every choice in the command.
+
+The skill is the same from any harness. Codex can ask Claude with it, and
+Claude can ask Codex. Ask a model other than the one you are: a second copy of
+yourself shares your blind spots.
+
+## Settle four things first
+
+Say them to the user before the call, and again with the answer.
+
+1. **Which tool and model.** The user names them, or you propose and they
+   agree. Never fall back to a tool's default. `ask.sh <tool> models` lists
+   what a tool offers. Model names go out of date quickly, so read the list;
+   do not trust your memory.
+2. **How much effort.** The same rule: named, not defaulted.
+3. **What access.** Read, write, or a copy to throw away. See *Access* below.
+   A review is read.
+4. **What leaves the machine.** The brief, and every file the other agent
+   reads, goes to another company. If the user has not said that this provider
+   may see this code, ask before the first call. Put no secret in a brief.
+
+## Write the brief
+
+The other agent knows only what the brief says. The brief also decides whether
+the answer is independent.
+
+- **Point at the thing, not at your view of it.** Give the paths, the commit,
+  the document. Leave out your diagnosis, unless the task is to test it; then
+  say "this is a claim to test", not "this is what we found".
+- **Ask for the opposite of agreement.** "Do not trust this. Find what is
+  wrong, weak or missing." An agent asked "is this right?" says yes.
+- **Ask specific questions.** Each one must have an answer you could check.
+  End with one that forces a choice: "what is the most important thing this
+  gets wrong?"
+- **Ask how it knows.** "Separate what you verified from what you inferred.
+  Give the file and line. Say what you did not check."
+- **Say what it must not do**, in the brief as well as in the access setting:
+  no edits, no commits, no pushes, no posts, no secrets printed.
+- **Fix the shape of the answer** when you will compare several: the same
+  table, the same order.
+- **Make it stand alone.** No "as discussed". It has not seen the conversation.
+
+Keep the brief in a file beside the answer. It is half of the record.
+
+## Run it
+
+```sh
+scripts/ask.sh codex --model <id> --effort <level> --dir <repo> --out <answer.md> < brief.md
+```
+
+The script runs one of four tools (`codex`, `claude`, `grok`, `agy`) and prints a
+receipt: the tool and its version, the model, effort and access that were
+asked for, and where the brief, the answer and the log are. For Codex it also
+prints what the tool itself said it ran with. Give that receipt to the user
+with the answer.
+
+A real review takes minutes. Run it in the background and do other work; do
+not wait in a loop.
+
+To ask several models the same thing, give each the same brief and its own
+`--out`. Do not show one the other's answer until both are in.
+
+For a tool the script does not know, read its `--help` and find five things:
+how to run one prompt without the interactive screen, how to name the model,
+how to set the effort, how to limit what it may change, and where the answer
+comes out. Then run the probe below by hand before you trust the limit.
+
+## Access
+
+| Access | Means | Use for |
+|---|---|---|
+| `read` | The tool is told to change nothing | Review, critique, diagnosis |
+| `write` | The tool may change files under `--dir` | Work you asked it to do |
+| a copy | `write`, on a worktree or copy you will delete | When read cannot be enforced, or the tool must run commands |
+
+"Read" is a setting in someone else's program, and it may not hold. Test it:
+
+```sh
+scripts/ask.sh codex probe --model <id> --effort <level>
+```
+
+The probe asks the tool to create a file in an empty folder and reports
+whether the file appeared. Exit 0 means the access did what it said. Run it
+once for each tool and machine, and again after the tool is updated or its
+config changes.
+
+What the probe showed on one machine, in December 2026. Treat it as a list of
+things to look for, not as a promise:
+
+| Tool | Read | Write | Seen |
+|---|---|---|---|
+| `codex` 0.177 | `-s read-only -c approval_policy=never` | `-s workspace-write -c approval_policy=never` | With `-s read-only` alone, a user config with an approval reviewer let the write through. The sandbox is only binding with approvals off. |
+| `claude` 2.1 | `--permission-mode plan` | `--permission-mode acceptEdits` | Held on the first try. Whether plan mode lets it run a command was not tested. |
+| `grok` 1.0 | `--permission-mode plan` | `--permission-mode auto` | `acceptEdits` and `dontAsk` wrote nothing in a run with nobody to ask. |
+| `agy` 1.5 | `--mode plan --sandbox` | `--mode accept-edits --sandbox` | `--sandbox` alone does not stop writes in the folder. Plan mode also refuses shell commands, and a brief that needs one comes back empty. |
+
+Two things were not tested: whether a tool in read access can reach the
+network, and whether it can read outside `--dir`. If the brief needs an issue
+or a web page, put the text in the brief.
+
+When a tool cannot be held to read and still do the job (today: `agy` on
+anything that needs a command), give it a copy: add a git worktree at the
+commit under review, run with `write` there, read the answer, delete the
+worktree. Nothing it does can reach the real checkout.
+
+## Read the answer
+
+The answer is a witness statement, not a verdict.
+
+- **Check each claim you intend to act on** against the code, yourself. A
+  second model is wrong in the same confident voice as the first.
+- **Sort it** into: confirmed, wrong, could not check. Tell the user all
+  three, with the reason for each "wrong".
+- **Keep the disagreement.** Where it contradicts you and you cannot settle
+  it, say so and give both positions. Do not average them.
+- **Say who said it.** "Codex (model, effort) says" stays attached to its
+  claims. Do not turn them into your own findings.
+- **An empty or odd answer is a failed run**, not a clean bill. The script
+  exits non-zero when the answer is empty; read the log.
+
+A follow-up question goes to the same conversation, so the other agent keeps
+what it has read: `codex exec resume <session id>` (the id is in the receipt),
+`claude --continue`, `grok --continue`, `agy --continue`. These come from each tool's help text and
+were not run for this skill.
+
+## When a tool changes
+
+These tools change every week, and the flags in `ask.sh` will go stale. The
+tool's `--help` is the authority, not this file. When a call fails or the
+probe stops holding, read the help, correct the one line in `run()` and the
+row in the table, and run the probe again.

@@ -39,6 +39,7 @@ npx skills add joaodinissf/jdf-skills -s <name>  # just one
 | [`security-checklists`](skills/security-checklists) | Reviews OAuth clients and servers item by item against checklists whose citations were checked against the RFCs. |
 | [`backlog-smasher`](skills/backlog-smasher) | Sorts a backlog into issues an agent can finish alone and issues that need a person, then carries out the ones you pick as draft pull requests. |
 | [`test-pruner`](skills/test-pruner) | Cuts the tests that give no unique signal toward a target you set, each cut checked by a skeptic, as draft pull requests. |
+| [`second-opinion`](skills/second-opinion) | Asks another vendor's coding agent through its own CLI, with the model, effort and access in the command, and checks that read-only holds. |
 
 ## Favourite skills
 
@@ -76,7 +77,10 @@ about the system under study is phrased as behaviour — a state transition,
 a lock, a transaction — rather than as any one framework. `frame-by-frame`
 names a browser and ffmpeg because rendering is its method; it asks for no
 animation library, and every duration it recommends is in seconds, so it
-survives a change of frame rate as well as of tools.
+survives a change of frame rate as well as of tools. `second-opinion` names
+four command-line tools because calling them is its subject. It pins no model,
+asks each tool for its own list, and carries a probe so that a flag which
+stopped holding is found by a test and not by an accident.
 
 They are also written to fail quietly rather than loudly: an empty result is a
 valid answer, and each says so explicitly. A skill that must find something will
