@@ -1,12 +1,12 @@
 # recursive-planner
 
-*Plan the whole route coarsely; plan only the next step in detail.*
+*Plan the whole route coarsely; plan only the next batch in detail.*
 
-Plans large work at two resolutions: a coarse high-level plan for the whole
-route, and a detailed plan for the next step only. After each step it re-enters
-plan mode, revises the high-level plan with what the step taught, and only then
-details the next one. A step too big to plan concretely becomes its own
-sub-plan, run by the same loop. Every pass ends in an approval.
+Big little planning: a coarse big plan for the whole route, kept in a file, and a
+detailed little plan for the next batch only. You approve the exact list of
+changes once, the agent carries it out and checks the result, then revises the
+big plan before detailing the next batch. A step too big to plan concretely
+becomes its own sub-plan, run by the same loop.
 
 User-invoked only: `/recursive-planner <what you want done>`.
 
