@@ -60,7 +60,7 @@ failures.
 |---|---|---|
 | Inventory: list tests, CI timings, flaky history | **Cheap tier** allowed, or the orchestrator | Mechanical work. No judgement about any test. |
 | Categories: the recon agent | **Top tier** | Its categories, matrices and slice plan steer every later verdict. |
-| Audit: one agent per slice | **Mid tier** or top tier | The skeptics and the set-level check catch its errors. In one trial a mid-tier auditor found more cuts that held up than a top-tier one, at the same precision, and was bolder. |
+| Audit: one agent per slice | **Mid tier** or top tier | The skeptics and the set-level check catch its errors, so a bold auditor costs little. |
 | Verify: one skeptic per group | **Top tier**, a different model from the audit if one is available | Independence finds what the auditor's model does not see. |
 | Set-level check and report | The orchestrator, on the top tier | Needs every verdict at once. |
 | Apply: one agent per picked group | **Top tier** | Merges and moves write new test code. |
@@ -83,11 +83,10 @@ suites.
    `CONTRIBUTING.md` or similar) and its test documentation. They can name
    tests that are required, or a test policy every later step must follow.
 2. **Find every suite and how it runs.** Read the build manifests, the CI
-   configuration and the scripts. A repository often has several suites
-   (unit, integration, end-to-end, browser), each with its own runner and its
-   own services. Note the configurations each suite runs in: browsers,
-   devices, operating systems, runtime versions, feature flags. Do not assume a
-   framework.
+   configuration and the scripts. A repository often has several suites at
+   different levels, each with its own runner and its own services. Note the
+   configurations each suite runs in, such as platforms, versions or feature
+   flags. Do not assume a language, a framework or a kind of project.
 3. **Count the tests.** Use the runner's list or dry-run mode, not a text
    search: loops and parameterised tests expand to many cases. List mode can
    need a full compile. Say so, and ask if it is long. If you must count from
@@ -99,7 +98,7 @@ suites.
      per test only from what the code shows: real waits, polling, heavy setup.
    - Each suite's share of the total test time. Cost is often concentrated in
      one suite.
-   - Slowest tests: the top 20 per suite, if timings exist.
+   - The slowest tests of each suite, if timings exist.
 5. **Find the flaky history** in CI: jobs that failed and then passed on the
    same commit, reruns, quarantine or skip lists, and issues labelled flaky.
    In a repository with no retries, reruns and failure issues carry the signal.
@@ -110,7 +109,8 @@ suites.
 
 Write the inventory to one file in a scratch directory outside the repository.
 JSON is convenient. Give agents its path, not its contents. Keep every later
-working file there too.
+working file there too. Use a directory the system does not clean: an audit can
+span days.
 
 **Gate 1: scope and target.** Show the inventory, then ask, as a structured
 question when the environment has a tool for one:
@@ -129,21 +129,20 @@ One recon agent reads the test tree, the inventory and a sample of tests from
 each area. It returns:
 
 - **Implicit checks.** Fixtures, hooks and teardown checks that assert around
-  every test, for example a check that fails on any console error. These
+  every test, for example a check that fails on any logged error. These
   change what "cannot fail" and "repeats another test" mean.
-- **Configurations.** Which axes are real signal (for example, browser engines
-  that differ on security policy or cookies) and which usually are not (for
-  example, viewport size within one engine).
-- **Matrices.** Tests generated over parameters or configurations (locale ×
-  width × flag). Each matrix is one unit for the audit and for the skeptic.
+- **Configurations.** Which axes are real signal, because the code under test
+  can behave differently along them, and which are not.
+- **Matrices.** Tests generated over parameters or configurations. Each matrix
+  is one unit for the audit and for the skeptic.
 - **Categories** from the criteria below that occur in this repository, each
   with a rough count, an example test and the areas where it clusters.
 - **Categories specific to this repository** that the criteria do not name.
 - **A cost note** per area, where the inventory has no per-test timings.
 - **A recount** of the cases, to check the inventory.
-- **A slice plan:** one slice per category and area, sized so that one agent
-  can read every test in it and the code those tests exercise: about 50 to 150
-  unit tests, or 40 to 70 end-to-end tests. A matrix stays in one slice.
+- **A slice plan:** one slice per category and area, small enough that one agent
+  can read every test in it and the code those tests exercise. Tests that reach
+  more code need smaller slices. A matrix stays in one slice.
 
 Every test in scope belongs to a slice, including tests that look valuable. A
 slice for "everything else" makes sure nothing is skipped.
@@ -164,8 +163,7 @@ orchestration. Otherwise run subagents in batches. Wait for the go.
   whatever the code does. Look for implicit checks first: a test with no
   assertion of its own can still fail through a fixture.
 - *Tests someone else's code.* The language, the standard library, the
-  framework or a dependency: basic DOM behaviour, that a serializer
-  round-trips derived code, that the database stores a row.
+  framework or a dependency: that a library does what its documentation says.
 - *Repeats the type system.* That a field exists, that a non-nullable value is
   not null, that the code rejects a type the compiler already rejects.
 - *Repeats another test.* Another test exercises the same path, in the same
@@ -182,17 +180,18 @@ orchestration. Otherwise run subagents in batches. Wait for the go.
   mark it as fix if the defect it targets is still real.
 
 **Restrict** a test to fewer configurations when it runs in configurations
-where it adds no signal. Examples: behaviour that does not depend on viewport,
-run on desktop and on mobile. Server logic, run in every browser. A helper's own
-test, run in every configuration. The target names the configurations to keep.
-Keep every configuration where the behaviour can differ.
+where it adds no signal: the code it checks behaves the same in all of them.
+The target names the configurations to keep. Keep every configuration where the
+behaviour can differ. Before you drop one, look for a path that only it takes.
 
 **Merge** near-identical tests into one table-driven or property test, when
 together they check one rule with different inputs.
 
-**Move down** an integration or end-to-end test whose defect sits in logic a
-unit test can reach. It keeps the signal and drops the cost. If a unit test
-already catches the defect, the verdict is prune, with that unit test as cover.
+**Move down** a test whose defect sits in logic that a cheaper, lower-level test
+can reach. It keeps the signal and drops the cost. If a lower-level test already
+catches the defect, the verdict is prune, with that test as cover.
+If the test was the only one to cross a boundary between parts, keep one case
+that still crosses it.
 
 **Fix** a test with unique signal but a defect of its own: flaky, needlessly
 slow (a real sleep where a fake clock works), state that leaks into later
@@ -228,8 +227,8 @@ category     a criterion above, or a repository-specific category
 defect       the realistic defect this test would catch, in one sentence,
              or "none unique" and why
 covered_by   for prune, merge, move_down and restrict: a list of test_ids
-             that already give that signal, plus any unit test, type rule
-             or tool by name
+             that already give that signal, plus any type rule or tool by
+             name
 cost         seconds per case-run and case-runs per CI run, and flaky yes or no
 target       merge: the test_ids to merge with; move_down: where the new test
              goes; restrict: the configurations to keep
@@ -240,7 +239,7 @@ Rules to put in every audit prompt:
 
 ```
 READ ONLY. Do not run builds, tests or installs. Do not write files.
-Budget: about 30 tool calls per 50 tests. Then answer with what you have.
+Budget: <tool calls, set from the slice size>. Then answer with what you have.
 Search with long flags only (--fixed-strings, --glob, --line-number):
 a short flag that changes behaviour, such as rg -r (replace), does not fail,
 it gives false results.
@@ -272,6 +271,9 @@ Put this in every skeptic prompt:
 A test is redundant only if some remaining test fails on every realistic
 change this test fails on. Do not trust the auditor's claims. Read the
 test, every test named in covered_by, and the production code line by line.
+For a move down, name the remaining test that crosses the same boundaries
+between parts. For a restrict, name any path that only a dropped configuration
+takes. If a boundary or a path is left with no test, refute the cut.
 ```
 
 Evidence, strongest first:
@@ -294,7 +296,7 @@ The skeptic returns, per test: `upheld`, `downgraded` (to a milder verdict:
 prune to merge or restrict, merge to keep) or `refuted`, with the defect it
 found, the evidence type, a risk (low, medium, high) and any `conditions` the
 cut needs to stay safe. A merge is often safe only if a case stays as a row of
-the merged table: "keep the h3 row" is a condition, not a refutation.
+the merged table: "keep the empty-input row" is a condition, not a refutation.
 
 ### 4b: check the set
 
@@ -303,7 +305,8 @@ can:
 
 1. **One change per test.** If a test has two different surviving cuts, take
    the mildest. If any cut of a test was refuted, keep the test, unless a
-   milder cut was upheld.
+   milder cut was upheld. If two restricts keep different configurations, keep
+   the union.
 2. **No cut relies on another cut.** A prune, merge or move down needs at least
    one test in its `covered_by` that survives unchanged. If every one is also
    cut, reject the cut, and repeat until nothing changes. A pair that names each
@@ -313,10 +316,12 @@ can:
    it, with the restriction, to one more skeptic, or rate it medium risk.
 4. **Coherent matrices.** The kept cells and configurations of each matrix
    still cover every axis the recon marked as real signal.
-5. **Conditions.** Each condition stays with its cut, through the report and
+5. **Protected tests.** Reject a prune of a test the criteria say to keep,
+   unless the skeptic confirmed an exact duplicate.
+6. **Conditions.** Each condition stays with its cut, through the report and
    into the apply step.
 
-Only cuts that survive 4b go forward.
+Only cuts that survive 4b go forward. If a cut changes later, verify it again.
 
 ## Step 5: report and stop
 
@@ -368,7 +373,8 @@ up-to-date default branch. Its agent:
    ones, writes the merged or moved tests and fixes the flaky or slow ones. It
    meets every condition the skeptic set, and stops and reports one it cannot
    meet. It also removes the helpers, fixtures, snapshot files and CI
-   references that the change leaves unused.
+   references that the change leaves unused. It filters restricted tests out
+   before their setup runs: a skip inside a test can still pay the setup cost.
 4. Runs the suite after the change. Every test that passed before and still
    exists must pass. Compares coverage: any line no longer covered must match
    a reason the skeptic accepted, or the agent stops and reports it.
@@ -379,6 +385,15 @@ up-to-date default branch. Its agent:
 7. If the user approved pushing, pushes and opens a **draft** pull request.
    The description has a table: tests, case-runs, wall time and coverage,
    before and after, plus the flaky tests removed and the evidence type.
+
+If the suite needs a running service, the agent starts its own, isolated from
+any other. It never uses or stops one it did not start.
+
+**Measure the saving** on the finished change. Run the suite with and without it
+on the same base commit, in the same environment, back to back. The tests that
+are unchanged on both sides show the noise: if it could explain a real part of
+the saving, run both sides again. Report the relative change, with the noise
+next to it.
 
 Keep going until every picked group has a draft pull request, a local branch,
 or a reported blocker. Do not stop halfway to report.
@@ -413,8 +428,8 @@ the others and say where they are.
   it tested. If the flake comes from the product code, not the test, the
   verdict is fix, not prune.
 - **Estimates that do not add up.** Agents' per-test cost estimates can sum to
-  twice the measured time. Scale them to the measured total, and check your own
-  arithmetic as hard as an agent's verdict.
+  far more than the measured time. Scale them to the measured total, and check
+  your own arithmetic as hard as an agent's verdict.
 - **Silent caps.** If any step bounds its work (top N, a time budget, a
   skipped suite), say what was left out.
 - **Cost.** State the agent count before each fan-out. Audit and verify
