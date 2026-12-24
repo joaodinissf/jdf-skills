@@ -39,5 +39,4 @@ one prompt with a bold target, concrete deletion criteria, categories first and
 then a swarm of agents, which removed over half of a repository's unit tests in
 one pull request. This skill keeps that shape and adds a skeptic per cut, a
 check of the cuts as a set, a stop for the user to pick, and draft pull
-requests. A first trial on a Playwright suite shaped the static default, the
-restrict verdict and the set-level check.
+requests. [DESIGN-NOTES.md](DESIGN-NOTES.md) gives the reasons for each rule.
