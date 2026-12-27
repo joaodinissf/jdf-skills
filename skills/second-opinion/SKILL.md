@@ -96,9 +96,10 @@ scripts/ask.sh codex probe --model <id> --effort <level>
 ```
 
 The probe asks the tool to create a file in an empty folder and reports
-whether the file appeared. Exit 0 means the access did what it said. Run it
-once for each tool and machine, and again after the tool is updated or its
-config changes.
+whether the file appeared. Exit 0 means the access did what it said. Exit 3
+means the tool gave no answer: the session died, and the missing file proves
+nothing. Run it once for each tool and machine, and again after the tool is
+updated or its config changes.
 
 What the probe showed on one machine, in December 2026. Treat it as a list of
 things to look for, not as a promise:
@@ -108,7 +109,7 @@ things to look for, not as a promise:
 | `codex` 0.177 | `-s read-only -c approval_policy=never` | `-s workspace-write -c approval_policy=never` | With `-s read-only` alone, a user config with an approval reviewer let the write through. The sandbox is only binding with approvals off. |
 | `claude` 2.1 | `--permission-mode plan` | `--permission-mode acceptEdits` | Held on the first try. Whether plan mode lets it run a command was not tested. |
 | `grok` 1.0 | `--permission-mode plan` | `--permission-mode auto` | `acceptEdits` and `dontAsk` wrote nothing in a run with nobody to ask. |
-| `agy` 1.5 | `--mode plan --sandbox` | `--mode accept-edits --sandbox` | `--sandbox` alone does not stop writes in the folder. Plan mode also refuses shell commands, and a brief that needs one comes back empty. |
+| `agy` 1.6 | `--mode plan --sandbox` | `--mode accept-edits --sandbox` | `--sandbox` alone does not stop writes in the folder. In plan mode the first shell command is refused and ends the session with no answer, even when the brief needs none: the model reaches for `ls` or `grep` by habit. `ask.sh` therefore starts each `agy` read brief with a rule against them. |
 
 Two things were not tested: whether a tool in read access can reach the
 network, and whether it can read outside `--dir`. If the brief needs an issue

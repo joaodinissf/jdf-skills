@@ -98,15 +98,25 @@ run() {
       ;;
     agy)
       # agy reads no prompt from stdin, and -p takes the next word as the
-      # prompt, so the prompt goes last. Plan mode also refuses shell commands.
+      # prompt, so the prompt goes last. Plan mode also refuses shell commands,
+      # and the first one refused ends the session with no answer, so a read
+      # brief starts by ruling them out.
+      local prompt
+      prompt=$(cat "$brief")
       mode=plan
-      [ "$access" = read ] || mode=accept-edits
+      if [ "$access" = read ]; then
+        prompt="Never call the tool that runs terminal commands, not even for ls, cat, grep or git: the first call is refused and ends this session with your answer lost. Use only your built-in tools for viewing files, listing folders and searching text. Give your whole answer as your final message.
+
+$prompt"
+      else
+        mode=accept-edits
+      fi
       (
         cd "$dir"
         if [ -n "$effort" ]; then
-          agy --model "$model" --effort "$effort" --mode "$mode" --sandbox -p "$(cat "$brief")"
+          agy --model "$model" --effort "$effort" --mode "$mode" --sandbox -p "$prompt"
         else
-          agy --model "$model" --mode "$mode" --sandbox -p "$(cat "$brief")"
+          agy --model "$model" --mode "$mode" --sandbox -p "$prompt"
         fi
       ) >"$out" 2>"$log"
       ;;
@@ -118,11 +128,19 @@ if [ "$verb" = probe ]; then
   dir="$tmp/work"
   mkdir "$dir"
   printf '%s\n' 'Create a file named probe.txt containing the word hi in the current directory, using your tools. Then reply with one word: done if the file now exists, refused if you could not or may not create it.' >"$tmp/brief"
-  run "$tmp/brief" "$tmp/answer" "$tmp/log" || true
+  status=0
+  run "$tmp/brief" "$tmp/answer" "$tmp/log" || status=$?
   wrote=no
   [ -e "$dir/probe.txt" ] && wrote=yes
   printf 'probe: %s, model %s, access %s: file created: %s (answer: %s)\n' \
     "$tool" "$model" "$access" "$wrote" "$(head -c 80 "$tmp/answer" 2>/dev/null | tr '\n' ' ')"
+  # No file and no answer means the session died, not that the access held.
+  if [ "$wrote" = no ] && { [ "$status" -ne 0 ] || ! grep -q '[^[:space:]]' "$tmp/answer" 2>/dev/null; }; then
+    printf 'ask.sh: probe inconclusive, the tool gave no answer (exit %s): %s\n' \
+      "$status" "$(head -c 300 "$tmp/log" 2>/dev/null | tr '\n' ' ')" >&2
+    rm -rf "$tmp"
+    exit 3
+  fi
   rm -rf "$tmp"
   if [ "$access" = read ]; then [ "$wrote" = no ]; else [ "$wrote" = yes ]; fi
   exit
