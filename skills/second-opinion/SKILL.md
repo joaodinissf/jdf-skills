@@ -27,7 +27,10 @@ Say them to the user before the call, and again with the answer.
 1. **Which tool and model.** The user names them, or you propose and they
    agree. Never fall back to a tool's default. `ask.sh <tool> models` lists
    what a tool offers. Model names go out of date quickly, so read the list;
-   do not trust your memory.
+   do not trust your memory. If the script lists nothing, read the tool's
+   `--help` and the help of its subcommands (`debug`, `models`) yourself
+   before you ask the user for a model id: a tool that seemed unable to list
+   its models last month may do it today.
 2. **How much effort.** The same rule: named, not defaulted.
 3. **What access.** Read, write, or a copy to throw away. See *Access* below.
    A review is read.
@@ -87,7 +90,7 @@ comes out. Then run the probe below by hand before you trust the limit.
 |---|---|---|
 | `read` | The tool is told to change nothing | Review, critique, diagnosis |
 | `write` | The tool may change files under `--dir` | Work you asked it to do |
-| a copy | `write`, on a worktree or copy you will delete | When read cannot be enforced, or the tool must run commands |
+| a copy | `write`, on a standalone clone you will delete | When read cannot be enforced, or the tool must run commands |
 
 "Read" is a setting in someone else's program, and it may not hold. Test it:
 
@@ -110,16 +113,29 @@ things to look for, not as a promise:
 | `codex` 0.177 | `-c sandbox_mode=read-only -c approval_policy=never` | `-c sandbox_mode=workspace-write -c approval_policy=never` | With the read-only sandbox alone, a user config with an approval reviewer let the write through. The sandbox is only binding with approvals off. |
 | `claude` 2.1 | `--permission-mode plan` | `--permission-mode acceptEdits` | Held on the first try, but plan mode may write a plan file under `~/.claude/plans`. Whether it lets it run a command was not tested. |
 | `grok` 1.0 | `--permission-mode plan` | `--permission-mode auto` | `acceptEdits` and `dontAsk` wrote nothing in a run with nobody to ask. |
-| `agy` 1.6 | `--mode plan --sandbox` | `--mode accept-edits --sandbox` | `--sandbox` alone does not stop writes in the folder. In plan mode the first shell command is refused and ends the session with no answer, even when the brief needs none: the model reaches for `ls` or `grep` by habit. `ask.sh` therefore starts each `agy` read brief with a rule against them. |
+| `agy` 1.6 | `--mode plan --sandbox` | `--mode accept-edits --sandbox` | `--sandbox` alone does not stop writes in the folder. In plan mode the first shell command is refused and ends the session with no answer, even when the brief needs none: the model reaches for `ls` or `grep` by habit. `ask.sh` therefore starts each `agy` read brief with a rule against them. In write access (1.6.4) it still refuses every shell command when nobody can approve one, so the answer comes back empty. |
 
 Two things were not tested: whether a tool in read access can reach the
 network, and whether it can read outside `--dir`. If the brief needs an issue
 or a web page, put the text in the brief.
 
-When a tool cannot be held to read and still do the job (today: `agy` on
-anything that needs a command), give it a copy: add a git worktree at the
-commit under review, run with `write` there, read the answer, delete the
-worktree. Nothing it does can reach the real checkout.
+Before a brief that needs commands (git, a test run), check that the access
+you chose lets the tool run them. The probe reports this as "can run shell
+commands". A file written with an edit tool does not prove it: in December
+2026 `agy` wrote the probe file in write access yet refused every shell
+command, because a run with nobody to ask cannot approve one, and the real
+run came back empty. When the tool cannot run commands, either keep the brief
+to reading files and run the commands yourself, or ask the user whether to
+allow them (`agy` needs an allow-rule or `--dangerously-skip-permissions`).
+
+When a tool cannot be held to read and still do the job, give it a copy: a
+standalone clone at the commit under review (`git clone --no-local`, then
+`git remote remove` for every remote), run with `write` there, read the
+answer, delete the clone. Do not use a git worktree for this: it shares the
+real repository's branches, remotes and hooks, so a commit, a deleted branch
+or a push from it reaches the real repository. A tool allowed to run any
+command still runs as the user, with the user's credentials, so a clone only
+protects the checkout; the brief must still forbid pushes and posts.
 
 ## Read the answer
 
