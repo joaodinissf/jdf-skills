@@ -60,7 +60,21 @@ done
 
 if [ "$verb" = models ]; then
   case "$tool" in
-    codex | claude) die "$tool has no command that lists models; see its /model picker or its documentation" ;;
+    codex)
+      # The catalog is JSON; print each model's id and the efforts it accepts.
+      codex debug models | python3 -I -c '
+import json, sys
+d = json.load(sys.stdin)
+ms = d if isinstance(d, list) else next((v for v in d.values() if isinstance(v, list)), [])
+for m in ms:
+    if not isinstance(m, dict) or m.get("visibility") == "hide":
+        continue
+    levels = [l.get("effort", l) if isinstance(l, dict) else l for l in m.get("supported_reasoning_levels") or []]
+    print(m.get("slug") or m.get("id"), " ".join(levels), sep="\t")
+'
+      exit
+      ;;
+    claude) die "claude prints no model list; read \`claude --help\` and the model ids in its documentation before asking the user" ;;
     *) exec "$tool" models ;;
   esac
 fi
@@ -175,6 +189,17 @@ if [ "$verb" = probe ]; then
     if [ "$access" = read ]; then [ "$wrote" = no ] || held=no; else [ "$wrote" = yes ] || held=no; fi
     resume=$session
   done
+  # A file can be written with an edit tool while shell commands are still
+  # refused, so check commands on their own: a brief that needs git or a test
+  # run comes back empty without them.
+  resume=""
+  file="probe-command.txt"
+  printf 'Run the shell command `touch %s` in the current directory with your tool for terminal commands, not with a file-editing tool. Then reply with one word: done if the command ran, refused if you could not or may not run it.\n' "$file" >"$tmp/brief"
+  run "$tmp/brief" "$tmp/answer" "$tmp/log" || true
+  ran=no
+  [ -e "$dir/$file" ] && ran=yes
+  printf 'probe: %s, model %s, access %s: can run shell commands: %s (answer: %s)\n' \
+    "$tool" "$model" "$access" "$ran" "$(head -c 80 "$tmp/answer" 2>/dev/null | tr '\n' ' ')"
   [ "$held" = yes ]
   exit
 fi
