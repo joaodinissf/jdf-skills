@@ -21,6 +21,7 @@ It exists because of three ways a second opinion goes wrong:
 
 ```sh
 scripts/ask.sh codex --model <id> --effort <level> --dir <repo> --out answer.md < brief.md
+scripts/ask.sh codex --resume <session id> --model <id> --effort <level> --dir <repo> --out answer-2.md < follow-up.md
 scripts/ask.sh codex probe --model <id> --effort <level>
 scripts/ask.sh grok models
 ```
