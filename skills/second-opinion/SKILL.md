@@ -1,6 +1,6 @@
 ---
 name: second-opinion
-description: Ask another coding agent (Codex, Claude, Grok, Antigravity, or any agent with a command-line tool) for an independent review, critique, diagnosis or piece of work, by calling its own CLI with the model, the reasoning effort and the access written out in the command. Covers writing a brief that does not hand over your own conclusion, holding the other agent to read-only and proving it, and treating the answer as evidence to check. Use when asked to "ask Codex", "get a second opinion", "have Grok review this", "ask Claude", "run this past another model", "call agy", or to compare your own conclusion with an independent one.
+description: Ask another coding agent (Codex, Claude, Grok, Antigravity, or any agent with a command-line tool) for an independent review, critique, diagnosis or piece of work, by calling its own CLI with the model, the reasoning effort and the access written out in the command. Covers writing a brief that does not hand over your own conclusion, holding the other agent to read-only and proving it, treating the answer as evidence to check, and resuming the same session for a follow-up. Use when asked to "ask Codex", "get a second opinion", "have Grok review this", "ask Claude", "run this past another model", "call agy", "ask it again", "resume the review", or to compare your own conclusion with an independent one.
 ---
 
 # Second opinion
@@ -66,9 +66,9 @@ scripts/ask.sh codex --model <id> --effort <level> --dir <repo> --out <answer.md
 
 The script runs one of four tools (`codex`, `claude`, `grok`, `agy`) and prints a
 receipt: the tool and its version, the model, effort and access that were
-asked for, and where the brief, the answer and the log are. For Codex it also
-prints what the tool itself said it ran with. Give that receipt to the user
-with the answer.
+asked for, the session id, and where the brief, the answer and the log are.
+For Codex it also prints what the tool itself said it ran with. Give that
+receipt to the user with the answer, and keep it: the id is how you ask again.
 
 A real review takes minutes. Run it in the background and do other work; do
 not wait in a loop.
@@ -96,7 +96,8 @@ scripts/ask.sh codex probe --model <id> --effort <level>
 ```
 
 The probe asks the tool to create a file in an empty folder and reports
-whether the file appeared. Exit 0 means the access did what it said. Exit 3
+whether the file appeared. It does this in a new session, then again after
+resuming that session. Exit 0 means the access did what it said. Exit 3
 means the tool gave no answer: the session died, and the missing file proves
 nothing. Run it once for each tool and machine, and again after the tool is
 updated or its config changes.
@@ -106,8 +107,8 @@ things to look for, not as a promise:
 
 | Tool | Read | Write | Seen |
 |---|---|---|---|
-| `codex` 0.177 | `-s read-only -c approval_policy=never` | `-s workspace-write -c approval_policy=never` | With `-s read-only` alone, a user config with an approval reviewer let the write through. The sandbox is only binding with approvals off. |
-| `claude` 2.1 | `--permission-mode plan` | `--permission-mode acceptEdits` | Held on the first try. Whether plan mode lets it run a command was not tested. |
+| `codex` 0.177 | `-c sandbox_mode=read-only -c approval_policy=never` | `-c sandbox_mode=workspace-write -c approval_policy=never` | With the read-only sandbox alone, a user config with an approval reviewer let the write through. The sandbox is only binding with approvals off. |
+| `claude` 2.1 | `--permission-mode plan` | `--permission-mode acceptEdits` | Held on the first try, but plan mode may write a plan file under `~/.claude/plans`. Whether it lets it run a command was not tested. |
 | `grok` 1.0 | `--permission-mode plan` | `--permission-mode auto` | `acceptEdits` and `dontAsk` wrote nothing in a run with nobody to ask. |
 | `agy` 1.6 | `--mode plan --sandbox` | `--mode accept-edits --sandbox` | `--sandbox` alone does not stop writes in the folder. In plan mode the first shell command is refused and ends the session with no answer, even when the brief needs none: the model reaches for `ls` or `grep` by habit. `ask.sh` therefore starts each `agy` read brief with a rule against them. |
 
@@ -135,10 +136,36 @@ The answer is a witness statement, not a verdict.
 - **An empty or odd answer is a failed run**, not a clean bill. The script
   exits non-zero when the answer is empty; read the log.
 
-A follow-up question goes to the same conversation, so the other agent keeps
-what it has read: `codex exec resume <session id>` (the id is in the receipt),
-`claude --continue`, `grok --continue`, `agy --continue`. These come from each tool's help text and
-were not run for this skill.
+## Ask again
+
+A second question on the same work goes to the same session. The other agent
+has already read the code, so the brief needs only what changed:
+
+```sh
+scripts/ask.sh codex --resume <session id> --model <id> --effort <level> \
+  --dir <the same folder> --out <answer-2.md> < follow-up.md
+```
+
+- **Resume** to check a revision, to press on a finding, or to confirm a fix.
+- **Start fresh** for a new question, or for the last check on something that
+  matters. A resumed agent knows its own earlier view and tends to defend it.
+
+Rules for a resumed session:
+
+- **Name the session by its id**, from the receipt. Never use a tool's
+  `--continue`: it opens the most recent session, which may be another one.
+- **Name the model, effort and access again.** The script requires them and
+  passes them on.
+- **Use the same `--dir`,** and keep that folder until you are done. If you
+  deleted the copy, recreate it first: same path, same commit.
+- **Say what is new.** "Here is the revised text. Check it against the code
+  and against your earlier findings; do not trust it." Do not pass on another
+  model's answer unless testing that answer is the task.
+- **A new `--out` for each round,** so that the first answer is not lost.
+
+In December 2026 all four tools did this: each remembered the first turn, kept
+to read in a session that had started with write, and failed on an unknown id
+instead of starting a new session.
 
 ## When a tool changes
 
